@@ -80,6 +80,24 @@
     return window.MENU_ITEMS.find((item) => item.id === id) || null;
   }
 
+  function isItemInMenuMode(item, mode) {
+    if (!item) return false;
+    if (!mode || mode === "ambos") return true;
+    return !item.menus || item.menus.includes(mode);
+  }
+
+  function pruneCartForMenuMode(mode) {
+    if (!mode || mode === "ambos") return 0;
+    const before = state.cart.length;
+    state.cart = state.cart.filter((ci) => {
+      const prod = getItemById(ci.productId);
+      return isItemInMenuMode(prod, mode);
+    });
+    const removed = before - state.cart.length;
+    if (removed > 0) notify();
+    return removed;
+  }
+
   function computeCartSignature(productId, extras, notes) {
     const extraIds = (extras || [])
       .map((e) => `${e.id}:${e.qty || 1}`)
@@ -187,9 +205,15 @@
     const payObj = cfg.paymentMethods.find((p) => p.id === order.paymentMethod);
     const payLabel = payObj ? payObj.label : order.paymentMethod;
 
+    const menuLabel =
+      order.menuMode && window.MENU_MODES && window.MENU_MODES[order.menuMode]
+        ? window.MENU_MODES[order.menuMode].label
+        : null;
+
     const lines = [
       `👑 *NOVO PEDIDO — ${cfg.name.toUpperCase()}*`,
       `📋 *Pedido:* #${order.code}`,
+      ...(menuLabel ? [`🍽️ *Cardápio:* ${menuLabel}`] : []),
       `📅 *Encomenda para:* ${dayLabel} (${order.scheduleSlot})`,
       `────────────────────`,
       `*ITENS DO PEDIDO:*`
@@ -261,6 +285,7 @@
       deliveryFee,
       total,
       deliveryMode: checkoutData.deliveryMode,
+      menuMode: checkoutData.menuMode || null,
       scheduleDay: checkoutData.scheduleDay,
       scheduleSlot: checkoutData.scheduleSlot,
       customerName: checkoutData.name.trim(),
@@ -324,6 +349,8 @@
     formatBRL,
     normalizeText,
     getItemById,
+    isItemInMenuMode,
+    pruneCartForMenuMode,
     addToCart,
     updateCartQty,
     removeCartItem,

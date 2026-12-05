@@ -7,6 +7,9 @@ window.STORE_CONFIG = {
   name: "A Dona Sertaneja",
   tagline: "Sabor Premium, Alma Brasileira & Toque Nordestino",
   shortSubtitle: "A melhor feijoada e baião da Praia de Pitangui",
+  /* Padrão quando não há ?cardapio=... na URL nem Supabase configurado:
+     "feijoada" | "baiao" | "ambos" */
+  defaultMenuMode: "feijoada",
   locationLabel: "Praia de Pitangui",
   locationFull: "Praia de Pitangui — Extremoz, RN",
   pickupInfo: "Retirada na Praia de Pitangui (endereço exato confirmado no WhatsApp)",
@@ -37,41 +40,83 @@ window.STORE_CONFIG = {
   ]
 };
 
+/* Configuração visual e de textos para cada modo de fim de semana */
+window.MENU_MODES = {
+  feijoada: {
+    id: "feijoada",
+    label: "Feijoada",
+    badge: "🍲 Fim de Semana de Feijoada",
+    bannerTitle: "Fim de Semana de Feijoada",
+    sectionTitle: "Cardápio de Feijoada",
+    sectionSubtitle: "Porções completas + Porções Extras sob encomenda",
+    searchPlaceholder: "Buscar feijoada, arroz, farofa, couve...",
+    splashPills: ["🍲 Feijoada Completa", "🥗 Porções Extras", "📅 Sábado e Domingo"],
+    quickTags: ["Feijoada Família", "Feijoada Casal", "Individual", "Farofa", "Couve", "Vinagrete"]
+  },
+  baiao: {
+    id: "baiao",
+    label: "Baião Fabuloso Sertão",
+    badge: "🥘 Fim de Semana de Baião",
+    bannerTitle: "Fim de Semana de Baião Fabuloso Sertão",
+    sectionTitle: "Cardápio de Baião",
+    sectionSubtitle: "Baião Fabuloso Sertão + Extras de Farofa D'água e Vinagrete",
+    searchPlaceholder: "Buscar baião, farofa d'água, vinagrete...",
+    splashPills: ["🥘 Baião Fabuloso Sertão", "🥣 Farofa D'água & Vinagrete", "📅 Sábado e Domingo"],
+    quickTags: ["Baião Família", "Baião Casal", "Baião Individual", "Farofa D'água", "Vinagrete"]
+  },
+  ambos: {
+    id: "ambos",
+    label: "Cardápio Completo (Especial)",
+    badge: "👑 Especial Feijoada & Baião",
+    bannerTitle: "Especial Feijoada & Baião",
+    sectionTitle: "Nosso Cardápio",
+    sectionSubtitle: "Feijoada completa, Baião Fabuloso Sertão e Extras",
+    searchPlaceholder: "Buscar feijoada, baião, extras...",
+    splashPills: ["🍲 Feijoada Completa", "🥘 Baião Fabuloso Sertão", "📅 Sábado e Domingo"],
+    quickTags: ["Feijoada Família", "Feijoada Casal", "Baião", "Farofa", "Couve", "Vinagrete"]
+  }
+};
+
 window.CATEGORIES = [
   {
     id: "todos",
     name: "Todos",
     icon: "assets/images/logo-dona-sertaneja.jpg",
-    subtitle: "Todo o cardápio"
+    subtitle: "Todo o cardápio do dia",
+    menus: ["feijoada", "baiao", "ambos"]
   },
   {
     id: "feijoada",
     name: "Feijoada",
     icon: "assets/images/feijoada-individual-real.jpg",
-    subtitle: "Combos completos"
+    subtitle: "Combos completos",
+    menus: ["feijoada", "ambos"]
   },
   {
     id: "baiao",
     name: "Baião",
     icon: "assets/images/baiao-individual.jpg",
-    subtitle: "Fabuloso Sertão"
+    subtitle: "Fabuloso Sertão",
+    menus: ["baiao", "ambos"]
   },
   {
     id: "extras",
     name: "Extras",
     icon: "assets/images/extra-farofa.jpg",
-    subtitle: "Porções avulsas"
+    subtitle: "Porções avulsas",
+    menus: ["feijoada", "baiao", "ambos"]
   }
 ];
 
-/* Porções Extras também disponíveis como adicionais dentro dos combos principais */
+/* Porções Extras disponíveis como adicionais dentro dos combos principais */
 window.EXTRA_ADDONS = [
-  { id: "extra-feijoada-300", name: "Extra Feijoada 300 ml", price: 13.0 },
-  { id: "extra-feijoada-500", name: "Extra Feijoada 500 ml", price: 18.0 },
-  { id: "extra-arroz", name: "Porção Extra de Arroz", price: 5.0 },
-  { id: "extra-farofa", name: "Porção Extra de Farofa", price: 4.0 },
-  { id: "extra-couve", name: "Porção Extra de Couve", price: 4.0 },
-  { id: "extra-vinagrete", name: "Porção Extra de Vinagrete", price: 4.0 }
+  { id: "extra-feijoada-300", name: "Extra Feijoada 300 ml", price: 13.0, menus: ["feijoada", "ambos"] },
+  { id: "extra-feijoada-500", name: "Extra Feijoada 500 ml", price: 18.0, menus: ["feijoada", "ambos"] },
+  { id: "extra-arroz", name: "Porção Extra de Arroz", price: 5.0, menus: ["feijoada", "ambos"] },
+  { id: "extra-farofa", name: "Porção Extra de Farofa", price: 4.0, menus: ["feijoada", "ambos"] },
+  { id: "extra-farofa-dagua", name: "Porção Extra de Farofa D'água", price: 4.0, menus: ["baiao", "ambos"] },
+  { id: "extra-couve", name: "Porção Extra de Couve", price: 4.0, menus: ["feijoada", "ambos"] },
+  { id: "extra-vinagrete", name: "Porção Extra de Vinagrete", price: 4.0, menus: ["feijoada", "baiao", "ambos"] }
 ];
 
 window.MENU_ITEMS = [
@@ -79,6 +124,7 @@ window.MENU_ITEMS = [
   {
     id: "feijoada-individual",
     category: "feijoada",
+    menus: ["feijoada", "ambos"],
     name: "Feijoada Individual",
     shortName: "Feijoada Individual",
     portion: "300 ml • Serve 1 pessoa",
@@ -108,6 +154,7 @@ window.MENU_ITEMS = [
   {
     id: "feijoada-casal",
     category: "feijoada",
+    menus: ["feijoada", "ambos"],
     name: "Feijoada Casal",
     shortName: "Feijoada Casal",
     portion: "500 ml • Serve 2 pessoas",
@@ -137,6 +184,7 @@ window.MENU_ITEMS = [
   {
     id: "feijoada-familia",
     category: "feijoada",
+    menus: ["feijoada", "ambos"],
     name: "Feijoada Família",
     shortName: "Feijoada Família",
     portion: "1000 ml • Serve 3 a 4 pessoas",
@@ -168,6 +216,7 @@ window.MENU_ITEMS = [
   {
     id: "baiao-individual",
     category: "baiao",
+    menus: ["baiao", "ambos"],
     name: "Baião Fabuloso Sertão — Individual",
     shortName: "Baião Individual",
     portion: "300 g • Serve 1 pessoa",
@@ -192,6 +241,7 @@ window.MENU_ITEMS = [
   {
     id: "baiao-casal",
     category: "baiao",
+    menus: ["baiao", "ambos"],
     name: "Baião Fabuloso Sertão — Casal",
     shortName: "Baião Casal",
     portion: "500 g • Serve 2 pessoas",
@@ -200,7 +250,7 @@ window.MENU_ITEMS = [
     prepTime: "Sob encomenda • Sáb/Dom",
     rating: 4.9,
     reviewsCount: 69,
-    featured: false,
+    featured: true,
     allowExtras: true,
     image: "assets/images/baiao-casal.jpg",
     description:
@@ -216,6 +266,7 @@ window.MENU_ITEMS = [
   {
     id: "baiao-familia",
     category: "baiao",
+    menus: ["baiao", "ambos"],
     name: "Baião Fabuloso Sertão — Família",
     shortName: "Baião Família",
     portion: "1 kg • Serve 3 a 4 pessoas",
@@ -228,7 +279,7 @@ window.MENU_ITEMS = [
     allowExtras: true,
     image: "assets/images/baiao-familia.jpg",
     description:
-      "1 kg inteiro do nosso Baião Fabuloso Sertão com porção generosa de Farofa D'água. Ideal para o almoço em família ou para combinar com nossa feijoada.",
+      "1 kg inteiro do nosso Baião Fabuloso Sertão com porção generosa de Farofa D'água. Ideal para o almoço em família no fim de semana.",
     includes: [
       "1 kg de Baião Fabuloso Sertão",
       "Farofa D'água tradicional (porção família)"
@@ -242,6 +293,7 @@ window.MENU_ITEMS = [
   {
     id: "extra-feijoada-300",
     category: "extras",
+    menus: ["feijoada", "ambos"],
     name: "Porção Extra de Feijoada 300 ml",
     shortName: "Extra Feijoada 300 ml",
     portion: "300 ml • Somente feijoada",
@@ -260,6 +312,7 @@ window.MENU_ITEMS = [
   {
     id: "extra-feijoada-500",
     category: "extras",
+    menus: ["feijoada", "ambos"],
     name: "Porção Extra de Feijoada 500 ml",
     shortName: "Extra Feijoada 500 ml",
     portion: "500 ml • Somente feijoada",
@@ -278,6 +331,7 @@ window.MENU_ITEMS = [
   {
     id: "extra-arroz",
     category: "extras",
+    menus: ["feijoada", "ambos"],
     name: "Porção Extra de Arroz",
     shortName: "Extra de Arroz",
     portion: "Porção avulsa",
@@ -296,6 +350,7 @@ window.MENU_ITEMS = [
   {
     id: "extra-farofa",
     category: "extras",
+    menus: ["feijoada", "ambos"],
     name: "Porção Extra de Farofa",
     shortName: "Extra de Farofa",
     portion: "Porção avulsa",
@@ -312,8 +367,28 @@ window.MENU_ITEMS = [
     includes: ["Porção extra de Farofa temperada"]
   },
   {
+    id: "extra-farofa-dagua",
+    category: "extras",
+    menus: ["baiao", "ambos"],
+    name: "Porção Extra de Farofa D'água",
+    shortName: "Extra Farofa D'água",
+    portion: "Porção avulsa",
+    price: 4.0,
+    badge: "Acompanhamento",
+    prepTime: "Adicional",
+    rating: 4.9,
+    reviewsCount: 51,
+    featured: false,
+    allowExtras: false,
+    image: "assets/images/extra-farofa.jpg",
+    description:
+      "A autêntica Farofa D'água nordestina fresquinha e bem temperada — acompanhamento perfeito para o Baião Fabuloso Sertão.",
+    includes: ["Porção extra de Farofa D'água"]
+  },
+  {
     id: "extra-couve",
     category: "extras",
+    menus: ["feijoada", "ambos"],
     name: "Porção Extra de Couve",
     shortName: "Extra de Couve",
     portion: "Porção avulsa",
@@ -332,6 +407,7 @@ window.MENU_ITEMS = [
   {
     id: "extra-vinagrete",
     category: "extras",
+    menus: ["feijoada", "baiao", "ambos"],
     name: "Porção Extra de Vinagrete",
     shortName: "Extra de Vinagrete",
     portion: "Porção avulsa",
@@ -344,16 +420,9 @@ window.MENU_ITEMS = [
     allowExtras: false,
     image: "assets/images/extra-vinagrete.jpg",
     description:
-      "Vinagrete fresquinho e bem temperado para trazer leveza e frescor à sua feijoada.",
+      "Vinagrete fresquinho e bem temperado para trazer leveza e frescor à sua refeição.",
     includes: ["Porção extra de Vinagrete"]
   }
 ];
 
-window.QUICK_SEARCH_TAGS = [
-  "Feijoada Família",
-  "Feijoada Casal",
-  "Baião",
-  "Farofa",
-  "Couve",
-  "Extra Feijoada"
-];
+window.QUICK_SEARCH_TAGS = window.MENU_MODES.feijoada.quickTags;

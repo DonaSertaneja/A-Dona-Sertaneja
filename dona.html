@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Painel da Dona — A Dona Sertaneja</title>
+  <meta name="theme-color" content="#140A05" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .dona-wrap {
+      padding: 18px 18px 42px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .dona-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dona-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .dona-brand img {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: 1.5px solid var(--gold);
+      object-fit: cover;
+    }
+    .dona-brand h1 {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 20px;
+      color: var(--gold-bright);
+      line-height: 1.1;
+    }
+    .dona-brand span {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .back-app-link {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(244, 169, 41, 0.08);
+      white-space: nowrap;
+    }
+    .cloud-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+    .cloud-badge.online {
+      background: rgba(52, 211, 153, 0.14);
+      color: #6EE7B7;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .cloud-badge.local {
+      background: rgba(244, 169, 41, 0.14);
+      color: var(--gold-bright);
+      border: 1px solid var(--border-strong);
+    }
+    .dona-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .dona-card h2 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .dona-hint {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+    .menu-choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .menu-choice-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: #170B06;
+      border: 2px solid var(--border-subtle);
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+    .menu-choice-btn.active {
+      border-color: var(--gold);
+      background: rgba(244, 169, 41, 0.15);
+      box-shadow: 0 8px 22px rgba(244, 169, 41, 0.18);
+    }
+    .menu-choice-btn img {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .menu-choice-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .menu-choice-info strong {
+      display: block;
+      font-size: 15px;
+      color: var(--text-primary);
+    }
+    .menu-choice-btn.active .menu-choice-info strong {
+      color: var(--gold-bright);
+    }
+    .menu-choice-info span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+    .choice-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 13px;
+      font-weight: 900;
+      color: transparent;
+    }
+    .menu-choice-btn.active .choice-check {
+      background: var(--gold-gradient);
+      border-color: transparent;
+      color: var(--text-on-gold);
+    }
+    .status-toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .status-choice {
+      padding: 12px 10px;
+      border-radius: var(--radius-sm);
+      background: #170B06;
+      border: 1.5px solid var(--border-subtle);
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-secondary);
+    }
+    .status-choice.open.active {
+      border-color: #34D399;
+      background: rgba(52, 211, 153, 0.16);
+      color: #6EE7B7;
+    }
+    .status-choice.closed.active {
+      border-color: #F06262;
+      background: rgba(240, 98, 98, 0.16);
+      color: #FCA5A5;
+    }
+    .ready-link-box {
+      background: #170B06;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .ready-link-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--gold-bright);
+    }
+    .ready-link-url {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      word-break: break-all;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 7px 9px;
+      border-radius: 8px;
+    }
+    .ready-link-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn-mini {
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-mini-gold {
+      background: var(--gold-gradient);
+      color: var(--text-on-gold);
+    }
+    .btn-mini-wa {
+      background: rgba(37, 211, 102, 0.16);
+      border: 1px solid rgba(37, 211, 102, 0.45);
+      color: #6EE7B7;
+    }
+    .btn-mini-outline {
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+    .pin-gate {
+      margin-top: 18px;
+    }
+    .pin-input {
+      text-align: center;
+      font-size: 22px !important;
+      letter-spacing: 0.3em;
+      font-weight: 800;
+    }
+    .error-msg {
+      color: #FCA5A5;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .saved-stamp {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <main class="dona-wrap">
+      <header class="dona-header">
+        <div class="dona-brand">
+          <img src="assets/images/logo-dona-sertaneja.jpg" alt="A Dona Sertaneja" />
+          <div>
+            <h1>Painel da Dona</h1>
+            <span>Controle do Cardápio</span>
+          </div>
+        </div>
+        <a href="index.html" class="back-app-link">← Ver App</a>
+      </header>
+
+      <div id="cloudStatusBadge" class="cloud-badge local">
+        ● Verificando conexão...
+      </div>
+
+      <!-- ==================== TELA DE PIN ==================== -->
+      <section id="pinGate" class="dona-card pin-gate">
+        <h2>🔐 Acesso Restrito</h2>
+        <p class="dona-hint">
+          Digite o PIN para escolher qual cardápio estará ativo neste fim de semana.
+          <br /><em>PIN inicial padrão: <strong>1234</strong></em>
+        </p>
+        <form id="pinForm" class="stack-form">
+          <label class="field-group">
+            <span>PIN da Dona</span>
+            <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off" required />
+          </label>
+          <p id="pinError" class="error-msg hidden"></p>
+          <button id="btnUnlock" type="submit" class="btn-gold btn-full btn-lg">Entrar no Painel</button>
+        </form>
+      </section>
+
+      <!-- ==================== PAINEL DESBLOQUEADO ==================== -->
+      <div id="adminPanel" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+
+        <!-- 1. Escolha do Cardápio -->
+        <section class="dona-card">
+          <h2>1. Qual é o cardápio deste fim de semana?</h2>
+          <p class="dona-hint">Toque na opção desejada e depois em <strong>Salvar e Ativar</strong>.</p>
+
+          <div class="menu-choice-list" id="menuChoiceList">
+            <button type="button" class="menu-choice-btn" data-menu-opt="feijoada">
+              <img src="assets/images/feijoada-familia-real.jpg" alt="Feijoada" />
+              <div class="menu-choice-info">
+                <strong>🍲 Só Feijoada + Extras</strong>
+                <span>Individual (R$ 25), Casal (R$ 35), Família (R$ 55) + 6 Porções Extras. Oculta o Baião.</span>
+              </div>
+              <span class="choice-check">✓</span>
+            </button>
+
+            <button type="button" class="menu-choice-btn" data-menu-opt="baiao">
+              <img src="assets/images/baiao-familia.jpg" alt="Baião Fabuloso Sertão" />
+              <div class="menu-choice-info">
+                <strong>🥘 Só Baião + Farofa D'água &amp; Vinagrete</strong>
+                <span>Individual (R$ 15), Casal (R$ 20), Família (R$ 38) + Extras de Farofa D'água e Vinagrete. Oculta a Feijoada.</span>
+              </div>
+              <span class="choice-check">✓</span>
+            </button>
+
+            <button type="button" class="menu-choice-btn" data-menu-opt="ambos">
+              <img src="assets/images/logo-dona-sertaneja.jpg" alt="Ambos" />
+              <div class="menu-choice-info">
+                <strong>👑 Especial: Feijoada + Baião</strong>
+                <span>Mostra os dois cardápios completos e todos os extras juntos.</span>
+              </div>
+              <span class="choice-check">✓</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. Status das Encomendas & Aviso -->
+        <section class="dona-card">
+          <h2>2. Status das Encomendas</h2>
+          <div class="status-toggle-row">
+            <button id="btnStatusOpen" type="button" class="status-choice open active">✅ Abertas</button>
+            <button id="btnStatusClosed" type="button" class="status-choice closed">⏸️ Esgotadas</button>
+          </div>
+          <label class="field-group">
+            <span>Frase do aviso no topo do app</span>
+            <input id="weekendNoteInput" type="text" maxlength="110" placeholder="Ex.: Pedidos limitados • Entrega fixa Praia de Pitangui R$ 5,00" />
+          </label>
+          <button id="btnSaveConfig" type="button" class="btn-gold btn-full btn-lg">
+            Salvar e Ativar Cardápio
+          </button>
+          <p id="savedStamp" class="saved-stamp"></p>
+        </section>
+
+        <!-- 3. Links Prontos (Funcionam na hora, mesmo sem Supabase) -->
+        <section class="dona-card">
+          <h2>3. Links Prontos para Divulgar</h2>
+          <p class="dona-hint">
+            Envie no WhatsApp ou coloque na bio do Instagram. Estes links abrem o app <strong>já travado no cardápio escolhido</strong>, mesmo sem configurar a nuvem!
+          </p>
+
+          <div class="ready-link-box">
+            <span class="ready-link-title">🍲 Link — Fim de Semana de Feijoada</span>
+            <code id="linkFeijoadaText" class="ready-link-url"></code>
+            <div class="ready-link-actions">
+              <button class="btn-mini btn-mini-gold" data-copy-link="feijoada" type="button">Copiar link</button>
+              <a id="waShareFeijoada" class="btn-mini btn-mini-wa" href="#" target="_blank" rel="noopener">Divulgar no WhatsApp</a>
+              <a class="btn-mini btn-mini-outline" href="index.html?cardapio=feijoada">Testar</a>
+            </div>
+          </div>
+
+          <div class="ready-link-box">
+            <span class="ready-link-title">🥘 Link — Fim de Semana de Baião</span>
+            <code id="linkBaiaoText" class="ready-link-url"></code>
+            <div class="ready-link-actions">
+              <button class="btn-mini btn-mini-gold" data-copy-link="baiao" type="button">Copiar link</button>
+              <a id="waShareBaiao" class="btn-mini btn-mini-wa" href="#" target="_blank" rel="noopener">Divulgar no WhatsApp</a>
+              <a class="btn-mini btn-mini-outline" href="index.html?cardapio=baiao">Testar</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Trocar PIN -->
+        <section class="dona-card">
+          <h2>4. Segurança — Alterar PIN</h2>
+          <form id="changePinForm" class="stack-form">
+            <label class="field-group">
+              <span>Novo PIN (4 a 12 dígitos)</span>
+              <input id="newPinInput" type="password" inputmode="numeric" minlength="4" maxlength="12" placeholder="Ex.: 2026" required />
+            </label>
+            <button type="submit" class="btn-outline-gold btn-full">Atualizar PIN</button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/cloud-config.js"></script>
+  <script>
+    (function () {
+      const Cloud = window.DonaCloud;
+      const $ = (id) => document.getElementById(id);
+
+      const state = {
+        pin: "",
+        activeMenu: "feijoada",
+        ordersOpen: true,
+        weekendNote: "Pedidos limitados • Entrega fixa Praia de Pitangui R$ 5,00"
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.add("hidden"), 2800);
+      }
+
+      function renderCloudBadge() {
+        const badge = $("cloudStatusBadge");
+        if (Cloud.isCloudConfigured()) {
+          badge.className = "cloud-badge online";
+          badge.textContent = "● Nuvem Supabase Online — atualiza todos os celulares";
+        } else {
+          badge.className = "cloud-badge local";
+          badge.textContent = "● Modo Local + Links Prontos (conecte o Supabase em js/cloud-config.js para nuvem)";
+        }
+      }
+
+      function getBaseAppUrl() {
+        const url = new URL("index.html", window.location.href);
+        url.search = "";
+        url.hash = "";
+        return url.toString();
+      }
+
+      function renderReadyLinks() {
+        const base = getBaseAppUrl();
+        const urlFeijoada = `${base}?cardapio=feijoada`;
+        const urlBaiao = `${base}?cardapio=baiao`;
+
+        $("linkFeijoadaText").textContent = urlFeijoada;
+        $("linkBaiaoText").textContent = urlBaiao;
+
+        const msgFeijoada = `👑 *A Dona Sertaneja — Praia de Pitangui*\n\n🍲 *Este fim de semana temos FEIJOADA COMPLETA!*\nEncomendas limitadas para Sábado e Domingo.\n\nFaça seu pedido direto pelo nosso app:\n${urlFeijoada}`;
+        const msgBaiao = `👑 *A Dona Sertaneja — Praia de Pitangui*\n\n🥘 *Este fim de semana temos BAIÃO FABULOSO SERTÃO!*\nCom Farofa D'água e opção de extras. Encomendas para Sábado e Domingo.\n\nFaça seu pedido direto pelo nosso app:\n${urlBaiao}`;
+
+        $("waShareFeijoada").href = `https://wa.me/?text=${encodeURIComponent(msgFeijoada)}`;
+        $("waShareBaiao").href = `https://wa.me/?text=${encodeURIComponent(msgBaiao)}`;
+
+        document.querySelectorAll("[data-copy-link]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const target = btn.dataset.copyLink === "baiao" ? urlBaiao : urlFeijoada;
+            try {
+              await navigator.clipboard.writeText(target);
+              showToast("Link copiado! Agora é só colar no WhatsApp ou Instagram.");
+            } catch {
+              prompt("Copie o link abaixo:", target);
+            }
+          });
+        });
+      }
+
+      function renderSelections() {
+        document.querySelectorAll("[data-menu-opt]").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.menuOpt === state.activeMenu);
+        });
+        $("btnStatusOpen").classList.toggle("active", state.ordersOpen);
+        $("btnStatusClosed").classList.toggle("active", !state.ordersOpen);
+        $("weekendNoteInput").value = state.weekendNote;
+      }
+
+      async function loadCurrentConfig() {
+        const cfg = await Cloud.fetchLiveConfig();
+        state.activeMenu = cfg.cloudActiveMenu || cfg.activeMenu || "feijoada";
+        state.ordersOpen = cfg.ordersOpen !== false;
+        state.weekendNote = cfg.weekendNote || state.weekendNote;
+        renderSelections();
+        if (cfg.updatedAt) {
+          const dt = new Date(cfg.updatedAt).toLocaleString("pt-BR");
+          $("savedStamp").textContent = `Última atualização: ${dt}`;
+        }
+      }
+
+      $("pinForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pin = $("pinInput").value.trim();
+        const errEl = $("pinError");
+        errEl.classList.add("hidden");
+        $("btnUnlock").disabled = true;
+        $("btnUnlock").textContent = "Verificando...";
+
+        try {
+          await Cloud.verifyPin(pin);
+          state.pin = pin;
+          $("pinGate").classList.add("hidden");
+          $("adminPanel").classList.remove("hidden");
+          await loadCurrentConfig();
+          showToast("Bem-vinda ao Painel da Dona! 👑");
+        } catch (err) {
+          errEl.textContent = err.message || "PIN incorreto.";
+          errEl.classList.remove("hidden");
+        } finally {
+          $("btnUnlock").disabled = false;
+          $("btnUnlock").textContent = "Entrar no Painel";
+        }
+      });
+
+      document.querySelectorAll("[data-menu-opt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.activeMenu = btn.dataset.menuOpt;
+          renderSelections();
+        });
+      });
+
+      $("btnStatusOpen").addEventListener("click", () => {
+        state.ordersOpen = true;
+        renderSelections();
+      });
+
+      $("btnStatusClosed").addEventListener("click", () => {
+        state.ordersOpen = false;
+        renderSelections();
+      });
+
+      $("btnSaveConfig").addEventListener("click", async () => {
+        const btn = $("btnSaveConfig");
+        btn.disabled = true;
+        btn.textContent = "Salvando...";
+        state.weekendNote = $("weekendNoteInput").value.trim();
+
+        try {
+          const saved = await Cloud.updateConfig({
+            pin: state.pin,
+            activeMenu: state.activeMenu,
+            ordersOpen: state.ordersOpen,
+            weekendNote: state.weekendNote
+          });
+          const label =
+            saved.activeMenu === "feijoada"
+              ? "Feijoada + Extras"
+              : saved.activeMenu === "baiao"
+              ? "Baião + Farofa D'água e Vinagrete"
+              : "Cardápio Completo";
+          $("savedStamp").textContent = `Salvo agora (${new Date().toLocaleTimeString("pt-BR")}) • ${
+            saved.source === "cloud" ? "Nuvem atualizada para todos os clientes!" : "Salvo neste aparelho"
+          }`;
+          showToast(`Cardápio ativado: ${label}! ✓`);
+        } catch (err) {
+          showToast(err.message || "Não foi possível salvar.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Salvar e Ativar Cardápio";
+        }
+      });
+
+      $("changePinForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const nextPin = $("newPinInput").value.trim();
+        try {
+          await Cloud.changePin(state.pin, nextPin);
+          state.pin = nextPin;
+          $("newPinInput").value = "";
+          showToast("PIN alterado com sucesso! 🔐");
+        } catch (err) {
+          showToast(err.message || "Erro ao alterar PIN.");
+        }
+      });
+
+      renderCloudBadge();
+      renderReadyLinks();
+    })();
+  </script>
+</body>
+</html>

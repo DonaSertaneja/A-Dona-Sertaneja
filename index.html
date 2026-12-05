@@ -34,9 +34,9 @@
         <h1 class="splash-title">A Dona Sertaneja</h1>
         <p class="splash-subtitle">Sabor Premium, Alma Brasileira &amp; Toque Nordestino</p>
 
-        <div class="splash-highlights">
+        <div id="splashHighlights" class="splash-highlights">
           <div class="splash-pill">🍲 Feijoada Completa</div>
-          <div class="splash-pill">🥘 Baião Fabuloso Sertão</div>
+          <div class="splash-pill">🥗 Porções Extras</div>
           <div class="splash-pill">📅 Sábados e Domingos</div>
         </div>
 
@@ -105,13 +105,22 @@
         </section>
 
         <!-- Weekend Pre-order Highlight Banner -->
-        <section class="promo-strip">
-          <div class="promo-strip-icon">👑</div>
+        <section id="promoStrip" class="promo-strip">
+          <div id="promoStripIcon" class="promo-strip-icon">👑</div>
           <div class="promo-strip-text">
-            <strong>Encomendas de Sábado e Domingo</strong>
-            <span>Pedidos limitados • Entrega fixa Praia de Pitangui R$ 5,00</span>
+            <strong id="promoBannerTitle">Encomendas de Sábado e Domingo</strong>
+            <span id="promoBannerNote">Pedidos limitados • Entrega fixa Praia de Pitangui R$ 5,00</span>
           </div>
           <button id="btnBannerReserve" class="promo-mini-cta" type="button">Reservar</button>
+        </section>
+
+        <!-- Closed / Sold-out Alert Banner (when owner closes orders) -->
+        <section id="closedBanner" class="closed-banner hidden" role="alert">
+          <div class="closed-banner-icon">⏸️</div>
+          <div class="closed-banner-text">
+            <strong>Encomendas encerradas para este fim de semana</strong>
+            <span>Atingimos o limite de pedidos! Acompanhe nosso Instagram @adonasertaneja para o próximo cardápio.</span>
+          </div>
         </section>
 
         <!-- Section Header -->
@@ -230,6 +239,9 @@
           <button id="btnProfileInstall" class="btn-outline-gold btn-full hidden" type="button">
             📲 Instalar Aplicativo na Tela Inicial
           </button>
+          <a href="dona.html" class="owner-link-btn">
+            🔐 Área da Dona — Trocar Cardápio do Fim de Semana
+          </a>
         </div>
       </section>
 
@@ -604,6 +616,7 @@
   </div>
 
   <script src="js/data.js"></script>
+  <script src="js/cloud-config.js"></script>
   <script src="js/store.js"></script>
   <script src="js/app.js"></script>
 </body>

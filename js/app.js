@@ -5,10 +5,20 @@
 (function () {
   const Store = window.Store;
   const CFG = window.STORE_CONFIG;
+  const Cloud = window.DonaCloud;
+
+  const initialLive = Cloud ? Cloud.getInitialConfig() : {
+    activeMenu: CFG.defaultMenuMode || "feijoada",
+    ordersOpen: true,
+    weekendNote: "Pedidos limitados • Entrega fixa Praia de Pitangui R$ 5,00"
+  };
 
   const ui = {
     activeTab: "home",
     activeCategory: "todos",
+    activeMenuMode: initialLive.activeMenu || "feijoada",
+    ordersOpen: initialLive.ordersOpen !== false,
+    weekendNote: initialLive.weekendNote || "Pedidos limitados • Entrega fixa Praia de Pitangui R$ 5,00",
     searchQuery: "",
     sortBy: "featured",
     maxPrice: 0,
@@ -18,6 +28,86 @@
     deferredPrompt: null,
     toastTimer: null
   };
+
+  function getActiveModeMeta() {
+    return (window.MENU_MODES && window.MENU_MODES[ui.activeMenuMode]) || window.MENU_MODES.feijoada;
+  }
+
+  function getActiveCategories() {
+    return window.CATEGORIES.filter(
+      (c) => !c.menus || ui.activeMenuMode === "ambos" || c.menus.includes(ui.activeMenuMode)
+    );
+  }
+
+  function getActiveMenuItems() {
+    return window.MENU_ITEMS.filter((item) => Store.isItemInMenuMode(item, ui.activeMenuMode));
+  }
+
+  function getActiveExtras() {
+    return window.EXTRA_ADDONS.filter(
+      (ex) => !ex.menus || ui.activeMenuMode === "ambos" || ex.menus.includes(ui.activeMenuMode)
+    );
+  }
+
+  function applyLiveConfig(cfg, showPruneToast = false) {
+    if (!cfg) return;
+    ui.activeMenuMode = cfg.activeMenu || "feijoada";
+    ui.ordersOpen = cfg.ordersOpen !== false;
+    ui.weekendNote = cfg.weekendNote || "Pedidos limitados • Entrega fixa Praia de Pitangui R$ 5,00";
+
+    const availCats = getActiveCategories();
+    if (!availCats.some((c) => c.id === ui.activeCategory)) {
+      ui.activeCategory = "todos";
+    }
+
+    const removed = Store.pruneCartForMenuMode(ui.activeMenuMode);
+    if (removed > 0 && showPruneToast) {
+      showToast("Atualizamos sua sacola para o cardápio deste fim de semana.");
+    }
+
+    renderModeBranding();
+    renderCategories();
+    renderQuickTags();
+    renderMenu();
+    renderCartIndicators();
+    if (ui.activeTab === "favorites") renderFavoritesTab();
+  }
+
+  function renderModeBranding() {
+    const meta = getActiveModeMeta();
+    const splashPills = $("splashHighlights");
+    if (splashPills && meta.splashPills) {
+      splashPills.innerHTML = meta.splashPills
+        .map((p) => `<div class="splash-pill">${escapeHtml(p)}</div>`)
+        .join("");
+    }
+    const searchEl = $("searchInput");
+    if (searchEl) searchEl.placeholder = meta.searchPlaceholder || "Buscar no cardápio...";
+
+    const bannerTitle = $("promoBannerTitle");
+    const bannerNote = $("promoBannerNote");
+    const bannerIcon = $("promoStripIcon");
+    if (bannerTitle) bannerTitle.textContent = meta.bannerTitle;
+    if (bannerNote) bannerNote.textContent = ui.weekendNote;
+    if (bannerIcon) {
+      bannerIcon.textContent =
+        ui.activeMenuMode === "baiao" ? "🥘" : ui.activeMenuMode === "feijoada" ? "🍲" : "👑";
+    }
+
+    const closedEl = $("closedBanner");
+    if (closedEl) closedEl.classList.toggle("hidden", ui.ordersOpen);
+
+    const statusPill = document.querySelector(".status-open-pill");
+    if (statusPill) {
+      statusPill.textContent = ui.ordersOpen
+        ? `● ${meta.badge}`
+        : "● Encomendas encerradas no momento";
+      statusPill.style.color = ui.ordersOpen ? "#6EE7B7" : "#FCA5A5";
+      statusPill.style.background = ui.ordersOpen
+        ? "rgba(52, 211, 153, 0.14)"
+        : "rgba(240, 98, 98, 0.16)";
+    }
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -83,7 +173,9 @@
   /* ==================== CATEGORIES & QUICK TAGS ==================== */
   function renderCategories() {
     const strip = $("categoryStrip");
-    strip.innerHTML = window.CATEGORIES.map((cat) => {
+    const cats = getActiveCategories();
+    strip.classList.toggle("cols-3", cats.length === 3);
+    strip.innerHTML = cats.map((cat) => {
       const active = ui.activeCategory === cat.id ? "active" : "";
       return `
         <button class="cat-pill ${active}" data-cat="${cat.id}" type="button">
@@ -106,7 +198,8 @@
 
   function renderQuickTags() {
     const row = $("quickTagsRow");
-    row.innerHTML = window.QUICK_SEARCH_TAGS.map((tag) => {
+    const tags = getActiveModeMeta().quickTags || window.QUICK_SEARCH_TAGS;
+    row.innerHTML = tags.map((tag) => {
       const isAct = Store.normalizeText(ui.searchQuery) === Store.normalizeText(tag);
       return `<button class="quick-tag ${isAct ? "active" : ""}" data-qtag="${escapeHtml(tag)}" type="button">${escapeHtml(tag)}</button>`;
     }).join("");
@@ -132,7 +225,7 @@
   /* ==================== MENU GRID ==================== */
   function getFilteredItems() {
     const q = Store.normalizeText(ui.searchQuery);
-    let list = window.MENU_ITEMS.filter((item) => {
+    let list = getActiveMenuItems().filter((item) => {
       if (ui.activeCategory !== "todos" && item.category !== ui.activeCategory) {
         return false;
       }
@@ -214,13 +307,14 @@
     const items = getFilteredItems();
     const grid = $("menuGrid");
     const empty = $("emptySearchState");
-    const catObj = window.CATEGORIES.find((c) => c.id === ui.activeCategory);
+    const catObj = getActiveCategories().find((c) => c.id === ui.activeCategory);
+    const meta = getActiveModeMeta();
 
     $("menuSectionTitle").textContent =
-      ui.activeCategory === "todos" ? "Nosso Cardápio" : catObj ? catObj.name : "Cardápio";
+      ui.activeCategory === "todos" ? meta.sectionTitle : catObj ? catObj.name : "Cardápio";
     $("menuSectionSubtitle").textContent =
       ui.activeCategory === "todos"
-        ? "Feijoada completa, Baião Fabuloso Sertão e Extras"
+        ? meta.sectionSubtitle
         : catObj
         ? catObj.subtitle
         : "";
@@ -303,7 +397,8 @@
 
   function renderDetailExtras() {
     const list = $("pdExtrasList");
-    list.innerHTML = window.EXTRA_ADDONS.map((ex) => {
+    const extras = getActiveExtras();
+    list.innerHTML = extras.map((ex) => {
       const q = ui.detailExtras[ex.id] || 0;
       return `
         <div class="extra-row ${q > 0 ? "selected" : ""}">
@@ -340,7 +435,7 @@
   }
 
   function getSelectedDetailExtrasArray() {
-    return window.EXTRA_ADDONS.filter((ex) => (ui.detailExtras[ex.id] || 0) > 0).map((ex) => ({
+    return getActiveExtras().filter((ex) => (ui.detailExtras[ex.id] || 0) > 0).map((ex) => ({
       id: ex.id,
       name: ex.name,
       price: ex.price,
@@ -435,8 +530,9 @@
       b.addEventListener("click", () => Store.removeCartItem(b.dataset.rmUid))
     );
 
-    // Upsell extras
-    const extraProducts = window.MENU_ITEMS.filter((m) => m.category === "extras");
+    // Upsell extras (filtrados pelo cardápio ativo do dia)
+    const extraProducts = getActiveMenuItems().filter((m) => m.category === "extras");
+    $("cartUpsellBox").classList.toggle("hidden", extraProducts.length === 0);
     $("cartUpsellScroll").innerHTML = extraProducts
       .map(
         (ex) => `
@@ -483,6 +579,10 @@
 
   /* ==================== CHECKOUT ==================== */
   function openCheckout() {
+    if (!ui.ordersOpen) {
+      showToast("Encomendas encerradas no momento. Chame no WhatsApp para confirmar!");
+      return;
+    }
     if (!Store.state.cart.length) {
       showToast("Adicione um prato na sacola primeiro!");
       return;
@@ -615,6 +715,7 @@
       address,
       reference,
       deliveryMode: mode,
+      menuMode: ui.activeMenuMode,
       scheduleDay: p.scheduleDay || "sabado",
       scheduleSlot,
       paymentMethod: p.paymentMethod || "pix",
@@ -696,7 +797,7 @@
   function renderFavoritesTab() {
     const grid = $("favoritesGrid");
     const empty = $("emptyFavsState");
-    const favItems = window.MENU_ITEMS.filter((item) => Store.isFavorite(item.id));
+    const favItems = getActiveMenuItems().filter((item) => Store.isFavorite(item.id));
     if (!favItems.length) {
       grid.innerHTML = "";
       empty.classList.remove("hidden");
@@ -969,10 +1070,20 @@
   initSplash();
   bindEvents();
   renderHeader();
-  renderCategories();
-  renderQuickTags();
-  renderMenu();
-  renderCartIndicators();
+  applyLiveConfig(initialLive, false);
   renderProfileTab();
   initPWA();
+
+  if (Cloud) {
+    Cloud.fetchLiveConfig().then((liveCfg) => {
+      if (
+        liveCfg &&
+        (liveCfg.activeMenu !== ui.activeMenuMode ||
+          liveCfg.ordersOpen !== ui.ordersOpen ||
+          liveCfg.weekendNote !== ui.weekendNote)
+      ) {
+        applyLiveConfig(liveCfg, true);
+      }
+    });
+  }
 })();

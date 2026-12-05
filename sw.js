@@ -1,10 +1,12 @@
-const CACHE_NAME = "dona-sertaneja-v1";
+const CACHE_NAME = "dona-sertaneja-v4";
 const ASSETS = [
   "./",
   "./index.html",
+  "./dona.html",
   "./manifest.json",
   "./css/style.css",
   "./js/data.js",
+  "./js/cloud-config.js",
   "./js/store.js",
   "./js/app.js",
   "./assets/images/logo-dona-sertaneja.jpg",
@@ -41,18 +43,38 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200 && res.type === "basic") {
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  const isStaticMedia = /\.(jpg|jpeg|png|webp|svg|ico)$/i.test(url.pathname);
+
+  if (isStaticMedia) {
+    /* Cache-first para imagens (carregamento instantâneo) */
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((res) => {
+          if (res && res.status === 200) {
             const clone = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
           }
           return res;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+        });
+      })
+    );
+    return;
+  }
+
+  /* Network-first para HTML/JS/CSS (sempre pega o cardápio e código mais novos) */
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
