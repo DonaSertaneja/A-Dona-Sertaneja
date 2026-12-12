@@ -98,6 +98,36 @@
     return removed;
   }
 
+  /* Preço atual de um adicional (a Dona pode ter alterado os valores) */
+  function currentExtraPrice(id, fallback) {
+    const ex = (window.EXTRA_ADDONS || []).find((e) => e.id === id);
+    return ex ? Number(ex.price) : Number(fallback);
+  }
+
+  /* Recalcula os itens já na sacola com os preços vigentes. Retorna true se algo mudou. */
+  function repriceCart() {
+    let changed = false;
+    state.cart.forEach((ci) => {
+      const prod = getItemById(ci.productId);
+      if (!prod) return;
+      const extras = (ci.extras || []).map((e) => {
+        const p = currentExtraPrice(e.id, e.price);
+        return p === Number(e.price) ? e : Object.assign({}, e, { price: p });
+      });
+      const base = Number(prod.price);
+      const unit =
+        base + extras.reduce((s, e) => s + Number(e.price) * Number(e.qty || 1), 0);
+      if (base !== Number(ci.basePrice) || unit !== Number(ci.unitPrice)) {
+        ci.basePrice = base;
+        ci.extras = extras;
+        ci.unitPrice = unit;
+        changed = true;
+      }
+    });
+    if (changed) notify();
+    return changed;
+  }
+
   function computeCartSignature(productId, extras, notes) {
     const extraIds = (extras || [])
       .map((e) => `${e.id}:${e.qty || 1}`)
@@ -110,7 +140,9 @@
     const product = getItemById(productId);
     if (!product) return null;
 
-    const cleanExtras = (extras || []).filter((e) => e && (e.qty || 1) > 0);
+    const cleanExtras = (extras || [])
+      .filter((e) => e && (e.qty || 1) > 0)
+      .map((e) => Object.assign({}, e, { price: currentExtraPrice(e.id, e.price) }));
     const sig = computeCartSignature(productId, cleanExtras, notes);
     const existing = state.cart.find((c) => c.signature === sig);
 
@@ -351,6 +383,7 @@
     getItemById,
     isItemInMenuMode,
     pruneCartForMenuMode,
+    repriceCart,
     addToCart,
     updateCartQty,
     removeCartItem,

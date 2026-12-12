@@ -19,6 +19,7 @@
     activeMenuMode: initialLive.activeMenu || "feijoada",
     ordersOpen: initialLive.ordersOpen !== false,
     weekendNote: initialLive.weekendNote || "Pedidos limitados • Entrega fixa Praia de Pitangui R$ 5,00",
+    pricesKey: JSON.stringify(initialLive.prices || {}),
     searchQuery: "",
     sortBy: "featured",
     maxPrice: 0,
@@ -54,6 +55,7 @@
     ui.activeMenuMode = cfg.activeMenu || "feijoada";
     ui.ordersOpen = cfg.ordersOpen !== false;
     ui.weekendNote = cfg.weekendNote || "Pedidos limitados • Entrega fixa Praia de Pitangui R$ 5,00";
+    ui.pricesKey = JSON.stringify(cfg.prices || {});
 
     const availCats = getActiveCategories();
     if (!availCats.some((c) => c.id === ui.activeCategory)) {
@@ -63,6 +65,12 @@
     const removed = Store.pruneCartForMenuMode(ui.activeMenuMode);
     if (removed > 0 && showPruneToast) {
       showToast("Atualizamos sua sacola para o cardápio deste fim de semana.");
+    }
+
+    /* Se a Dona mudou algum preço, a sacola passa a refletir os valores novos */
+    const repriced = Store.repriceCart();
+    if (repriced && showPruneToast) {
+      showToast("Alguns preços foram atualizados na sua sacola.");
     }
 
     renderModeBranding();
@@ -1080,7 +1088,8 @@
         liveCfg &&
         (liveCfg.activeMenu !== ui.activeMenuMode ||
           liveCfg.ordersOpen !== ui.ordersOpen ||
-          liveCfg.weekendNote !== ui.weekendNote)
+          liveCfg.weekendNote !== ui.weekendNote ||
+          JSON.stringify(liveCfg.prices || {}) !== ui.pricesKey)
       ) {
         applyLiveConfig(liveCfg, true);
       }

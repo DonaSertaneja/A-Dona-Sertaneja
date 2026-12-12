@@ -18,6 +18,38 @@ window.DONA_CLOUD_CONFIG = {
   const LOCAL_PIN_KEY = "dona_sertaneja_local_pin_v1";
   const VALID_MENUS = ["feijoada", "baiao", "ambos"];
 
+  /* ===== Preços editáveis pela Dona =====
+     O data.js guarda o preço ORIGINAL de cada prato. A Dona só salva os preços
+     que ela alterou ({ "feijoada-casal": 38 }); o resto continua valendo o original. */
+  const BASE_PRICES = {};
+  (window.MENU_ITEMS || []).concat(window.EXTRA_ADDONS || []).forEach((it) => {
+    if (it && it.id && !(it.id in BASE_PRICES)) BASE_PRICES[it.id] = Number(it.price);
+  });
+
+  function sanitizePrices(raw) {
+    const clean = {};
+    if (!raw || typeof raw !== "object") return clean;
+    Object.keys(raw).forEach((id) => {
+      if (!(id in BASE_PRICES)) return;
+      const n = Number(raw[id]);
+      if (!isFinite(n) || n <= 0 || n > 9999) return;
+      const v = Math.round(n * 100) / 100;
+      if (v !== BASE_PRICES[id]) clean[id] = v;
+    });
+    return clean;
+  }
+
+  /* Aplica os preços alterados direto nos itens do cardápio (e nos adicionais) */
+  function applyPrices(raw) {
+    const overrides = sanitizePrices(raw);
+    (window.MENU_ITEMS || []).concat(window.EXTRA_ADDONS || []).forEach((it) => {
+      if (it && it.id in BASE_PRICES) {
+        it.price = it.id in overrides ? overrides[it.id] : BASE_PRICES[it.id];
+      }
+    });
+    return overrides;
+  }
+
   function isCloudConfigured() {
     const c = window.DONA_CLOUD_CONFIG || {};
     return Boolean(
@@ -47,6 +79,7 @@ window.DONA_CLOUD_CONFIG = {
       activeMenu: VALID_MENUS.includes(sc.defaultMenuMode) ? sc.defaultMenuMode : "feijoada",
       ordersOpen: true,
       weekendNote: "Pedidos limitados • Entrega fixa Praia de Pitangui R$ 5,00",
+      prices: {},
       updatedAt: null,
       source: "default"
     };
@@ -68,12 +101,16 @@ window.DONA_CLOUD_CONFIG = {
 
   function saveLocalConfig(cfg) {
     try {
+      const prev = readLocalConfig();
+      const prices =
+        cfg.prices !== undefined ? sanitizePrices(cfg.prices) : (prev && prev.prices) || {};
       localStorage.setItem(
         LOCAL_CFG_KEY,
         JSON.stringify({
           activeMenu: cfg.activeMenu,
           ordersOpen: cfg.ordersOpen !== false,
           weekendNote: cfg.weekendNote || getDefaultConfig().weekendNote,
+          prices,
           updatedAt: cfg.updatedAt || new Date().toISOString()
         })
       );
@@ -133,6 +170,7 @@ window.DONA_CLOUD_CONFIG = {
   /* Retorna imediatamente o melhor valor síncrono (URL > Local > Padrão) */
   function getInitialConfig() {
     const base = readLocalConfig() || getDefaultConfig();
+    base.prices = applyPrices(base.prices);
     const urlMenu = getUrlMenuOverride();
     if (urlMenu) {
       return Object.assign({}, base, {
@@ -159,6 +197,7 @@ window.DONA_CLOUD_CONFIG = {
           cloudActiveMenu: remote.activeMenu,
           ordersOpen: remote.ordersOpen !== false,
           weekendNote: remote.weekendNote || getDefaultConfig().weekendNote,
+          prices: applyPrices(remote.prices),
           updatedAt: remote.updatedAt || null,
           source: urlMenu ? "url" : "cloud",
           lockedByUrl: Boolean(urlMenu)
@@ -167,6 +206,7 @@ window.DONA_CLOUD_CONFIG = {
           activeMenu: remote.activeMenu,
           ordersOpen: merged.ordersOpen,
           weekendNote: merged.weekendNote,
+          prices: merged.prices,
           updatedAt: merged.updatedAt
         });
         return merged;
@@ -217,6 +257,48 @@ window.DONA_CLOUD_CONFIG = {
     return localCfg;
   }
 
+  /* Salva SOMENTE os preços alterados (nuvem se conectada, senão local) */
+  async function updatePrices({ pin, prices }) {
+    const clean = sanitizePrices(prices);
+
+    if (isCloudConfigured()) {
+      let remote;
+      try {
+        remote = await callRpc("ds_update_prices", {
+          p_pin: String(pin || "").trim(),
+          p_prices: clean
+        });
+      } catch (err) {
+        if (/ds_update_prices|schema cache/i.test(err.message || "")) {
+          throw new Error(
+            "O banco de dados ainda não foi atualizado para preços. Rode o arquivo supabase/migracao-precos.sql no SQL Editor do Supabase."
+          );
+        }
+        throw err;
+      }
+      const saved = applyPrices(remote && remote.prices);
+      saveLocalConfig(
+        Object.assign({}, readLocalConfig() || getDefaultConfig(), {
+          prices: saved,
+          updatedAt: (remote && remote.updatedAt) || new Date().toISOString()
+        })
+      );
+      return { prices: saved, updatedAt: remote && remote.updatedAt, source: "cloud" };
+    }
+
+    if (String(pin || "").trim() !== getLocalPin()) {
+      throw new Error("PIN incorreto (padrão inicial: 1234).");
+    }
+    const saved = applyPrices(clean);
+    saveLocalConfig(
+      Object.assign({}, readLocalConfig() || getDefaultConfig(), {
+        prices: saved,
+        updatedAt: new Date().toISOString()
+      })
+    );
+    return { prices: saved, updatedAt: new Date().toISOString(), source: "local" };
+  }
+
   async function verifyPin(pin) {
     const clean = String(pin || "").trim();
     if (!clean) throw new Error("Digite o PIN de acesso.");
@@ -265,6 +347,9 @@ window.DONA_CLOUD_CONFIG = {
     getInitialConfig,
     fetchLiveConfig,
     updateConfig,
+    updatePrices,
+    applyPrices,
+    getBasePrices: () => Object.assign({}, BASE_PRICES),
     verifyPin,
     changePin
   };
