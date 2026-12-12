@@ -16,6 +16,7 @@ create table if not exists public.dona_sertaneja_config (
   orders_open boolean not null default true,
   weekend_note text not null default 'Pedidos limitados • Entrega fixa Praia de Pitangui R$ 5,00',
   admin_pin text not null default '1234',
+  prices jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
 
@@ -44,6 +45,7 @@ as $$
     'activeMenu', c.active_menu,
     'ordersOpen', c.orders_open,
     'weekendNote', c.weekend_note,
+    'prices', c.prices,
     'updatedAt', c.updated_at
   )
   from public.dona_sertaneja_config c
@@ -127,6 +129,58 @@ begin
 end;
 $$;
 
+-- 4. Salvar preços da Dona (validado por PIN no servidor)
+create or replace function public.ds_update_prices(
+  p_pin text,
+  p_prices jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_pin text;
+  v_clean jsonb := '{}'::jsonb;
+  v_key text;
+  v_val jsonb;
+  v_num numeric;
+  v_row public.dona_sertaneja_config;
+begin
+  select admin_pin into v_pin from public.dona_sertaneja_config where id = 1;
+
+  if coalesce(trim(p_pin), '') <> v_pin then
+    raise exception 'PIN incorreto';
+  end if;
+
+  if p_prices is null or jsonb_typeof(p_prices) <> 'object' then
+    raise exception 'Preços inválidos';
+  end if;
+
+  for v_key, v_val in select key, value from jsonb_each(p_prices) loop
+    if length(v_key) > 60 or v_key !~ '^[a-z0-9-]+$' then
+      raise exception 'Item inválido: %', v_key;
+    end if;
+    if jsonb_typeof(v_val) <> 'number' then
+      raise exception 'Preço inválido para %', v_key;
+    end if;
+    v_num := (v_val #>> '{}')::numeric;
+    if v_num <= 0 or v_num > 9999 then
+      raise exception 'Preço fora do limite para %', v_key;
+    end if;
+    v_clean := v_clean || jsonb_build_object(v_key, round(v_num, 2));
+  end loop;
+
+  update public.dona_sertaneja_config
+  set prices = v_clean, updated_at = now()
+  where id = 1
+  returning * into v_row;
+
+  return jsonb_build_object('prices', v_row.prices, 'updatedAt', v_row.updated_at);
+end;
+$$;
+
 grant execute on function public.ds_get_public_config() to anon, authenticated;
+grant execute on function public.ds_update_prices(text, jsonb) to anon, authenticated;
 grant execute on function public.ds_update_config(text, text, boolean, text) to anon, authenticated;
 grant execute on function public.ds_change_pin(text, text) to anon, authenticated;
