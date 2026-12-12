@@ -254,6 +254,79 @@
       color: var(--text-muted);
       text-align: center;
     }
+    .price-group-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      margin-top: 4px;
+    }
+    .price-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .price-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: #170B06;
+      border: 1.5px solid var(--border-subtle);
+    }
+    .price-row.changed {
+      border-color: var(--gold);
+      background: rgba(244, 169, 41, 0.12);
+    }
+    .price-row-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .price-row-info strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+    .price-row-info span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .price-row.changed .price-row-info span {
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+    .price-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      flex-shrink: 0;
+    }
+    .price-input-wrap span {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-secondary);
+    }
+    .price-input-wrap input {
+      width: 76px;
+      padding: 11px 0;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 800;
+      text-align: right;
+    }
+    .price-input-wrap.invalid {
+      border-color: #F06262;
+    }
   </style>
 </head>
 <body>
@@ -304,7 +377,7 @@
               <img src="assets/images/feijoada-familia-real.jpg" alt="Feijoada" />
               <div class="menu-choice-info">
                 <strong>🍲 Só Feijoada + Extras</strong>
-                <span>Individual (R$ 25), Casal (R$ 35), Família (R$ 65) + 6 Porções Extras. Oculta o Baião.</span>
+                <span id="descFeijoada">Individual, Casal, Família + 6 Porções Extras. Oculta o Baião.</span>
               </div>
               <span class="choice-check">✓</span>
             </button>
@@ -313,7 +386,7 @@
               <img src="assets/images/baiao-familia.jpg" alt="Baião Fabuloso Sertão" />
               <div class="menu-choice-info">
                 <strong>🥘 Só Baião + Farofa D'água &amp; Vinagrete</strong>
-                <span>Individual (R$ 17), Casal (R$ 22), Família (R$ 40) + Extras de Farofa D'água e Vinagrete. Oculta a Feijoada.</span>
+                <span id="descBaiao">Individual, Casal, Família + Extras de Farofa D'água e Vinagrete. Oculta a Feijoada.</span>
               </div>
               <span class="choice-check">✓</span>
             </button>
@@ -346,9 +419,23 @@
           <p id="savedStamp" class="saved-stamp"></p>
         </section>
 
-        <!-- 3. Links Prontos (Funcionam na hora, mesmo sem Supabase) -->
+        <!-- 3. Preços dos Pratos -->
         <section class="dona-card">
-          <h2>3. Links Prontos para Divulgar</h2>
+          <h2>3. Preços dos Pratos</h2>
+          <p class="dona-hint">
+            Digite o novo valor no prato ou porção que quiser mudar e toque em <strong>Salvar Preços</strong>.
+            O valor novo vale no cardápio, na sacola e na mensagem do WhatsApp. Os pratos com preço alterado ficam destacados.
+          </p>
+          <div id="priceGroups" class="price-groups"></div>
+          <p id="priceError" class="error-msg hidden"></p>
+          <button id="btnSavePrices" type="button" class="btn-gold btn-full btn-lg">Salvar Preços</button>
+          <button id="btnResetPrices" type="button" class="btn-outline-gold btn-full">Restaurar preços originais</button>
+          <p id="pricesStamp" class="saved-stamp"></p>
+        </section>
+
+        <!-- 4. Links Prontos (Funcionam na hora, mesmo sem Supabase) -->
+        <section class="dona-card">
+          <h2>4. Links Prontos para Divulgar</h2>
           <p class="dona-hint">
             Envie no WhatsApp ou coloque na bio do Instagram. Estes links abrem o app <strong>já travado no cardápio escolhido</strong>, mesmo sem configurar a nuvem!
           </p>
@@ -376,7 +463,7 @@
 
         <!-- 4. Trocar PIN -->
         <section class="dona-card">
-          <h2>4. Segurança — Alterar PIN</h2>
+          <h2>5. Segurança — Alterar PIN</h2>
           <form id="changePinForm" class="stack-form">
             <label class="field-group">
               <span>Novo PIN (4 a 12 dígitos)</span>
@@ -412,6 +499,145 @@
         t.classList.remove("hidden");
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => t.classList.add("hidden"), 2800);
+      }
+
+      /* ==================== PREÇOS ==================== */
+      const BASE_PRICES = Cloud.getBasePrices();
+      const PRICE_GROUPS = [
+        { id: "feijoada", title: "🍲 Feijoada" },
+        { id: "baiao", title: "🥘 Baião Fabuloso Sertão" },
+        { id: "extras", title: "➕ Porções Extras" }
+      ];
+
+      const fmtBRL = (n) =>
+        Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      const fmtInput = (n) => Number(n).toFixed(2).replace(".", ",");
+      const esc = (str) =>
+        String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      const currentPrice = (id) => {
+        const it = window.MENU_ITEMS.find((i) => i.id === id);
+        return it ? Number(it.price) : BASE_PRICES[id];
+      };
+
+      /* Aceita "25", "25,5", "25.50" e "R$ 1.025,00". Retorna null se inválido. */
+      function parsePrice(raw) {
+        let s = String(raw || "").trim().replace(/^R\$\s*/i, "").replace(/\s/g, "");
+        if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+        const n = Number(s);
+        if (!s || !isFinite(n) || n <= 0 || n > 9999) return null;
+        return Math.round(n * 100) / 100;
+      }
+
+      function renderChoiceDescriptions() {
+        const p = currentPrice;
+        $("descFeijoada").textContent =
+          `Individual (${fmtBRL(p("feijoada-individual"))}), Casal (${fmtBRL(p("feijoada-casal"))}), Família (${fmtBRL(p("feijoada-familia"))}) + 6 Porções Extras. Oculta o Baião.`;
+        $("descBaiao").textContent =
+          `Individual (${fmtBRL(p("baiao-individual"))}), Casal (${fmtBRL(p("baiao-casal"))}), Família (${fmtBRL(p("baiao-familia"))}) + Extras de Farofa D'água e Vinagrete. Oculta a Feijoada.`;
+      }
+
+      function refreshPriceRow(input) {
+        const id = input.dataset.priceId;
+        const val = parsePrice(input.value);
+        const row = input.closest(".price-row");
+        row.classList.toggle("changed", val !== null && val !== BASE_PRICES[id]);
+        input.closest(".price-input-wrap").classList.remove("invalid");
+      }
+
+      function renderPriceEditor() {
+        $("priceGroups").innerHTML = PRICE_GROUPS.map((g) => {
+          const items = window.MENU_ITEMS.filter((i) => i.category === g.id);
+          if (!items.length) return "";
+          return `
+            <div class="price-group-title">${g.title}</div>
+            ${items
+              .map(
+                (it) => `
+              <div class="price-row">
+                <div class="price-row-info">
+                  <strong>${esc(it.shortName || it.name)}</strong>
+                  <span>${esc(it.portion)} • original ${fmtBRL(BASE_PRICES[it.id])}</span>
+                </div>
+                <label class="price-input-wrap">
+                  <span>R$</span>
+                  <input type="text" inputmode="decimal" autocomplete="off"
+                    data-price-id="${it.id}" value="${fmtInput(currentPrice(it.id))}"
+                    aria-label="Preço de ${esc(it.name)}" />
+                </label>
+              </div>`
+              )
+              .join("")}
+          `;
+        }).join("");
+
+        $("priceGroups").querySelectorAll("[data-price-id]").forEach((input) => {
+          refreshPriceRow(input);
+          input.addEventListener("input", () => {
+            refreshPriceRow(input);
+            $("priceError").classList.add("hidden");
+          });
+          input.addEventListener("focus", () => input.select());
+          input.addEventListener("blur", () => {
+            const v = parsePrice(input.value);
+            if (v !== null) input.value = fmtInput(v);
+          });
+        });
+        renderChoiceDescriptions();
+      }
+
+      async function savePrices() {
+        const errEl = $("priceError");
+        errEl.classList.add("hidden");
+        const prices = {};
+        const inputs = $("priceGroups").querySelectorAll("[data-price-id]");
+
+        for (const input of inputs) {
+          const id = input.dataset.priceId;
+          const val = parsePrice(input.value);
+          if (val === null) {
+            const it = window.MENU_ITEMS.find((i) => i.id === id);
+            input.closest(".price-input-wrap").classList.add("invalid");
+            errEl.textContent = `Valor inválido em "${it ? it.shortName || it.name : id}". Digite um preço maior que zero, como 25,00.`;
+            errEl.classList.remove("hidden");
+            input.focus();
+            return;
+          }
+          if (val !== BASE_PRICES[id]) prices[id] = val;
+        }
+
+        const btn = $("btnSavePrices");
+        btn.disabled = true;
+        btn.textContent = "Salvando...";
+        try {
+          const saved = await Cloud.updatePrices({ pin: state.pin, prices });
+          renderPriceEditor();
+          const n = Object.keys(saved.prices).length;
+          $("pricesStamp").textContent = `Salvo agora (${new Date().toLocaleTimeString("pt-BR")}) • ${
+            saved.source === "cloud" ? "Nuvem atualizada para todos os clientes!" : "Salvo neste aparelho"
+          }`;
+          showToast(
+            n === 0 ? "Preços originais restaurados! ✓" : `${n} ${n === 1 ? "preço atualizado" : "preços atualizados"}! ✓`
+          );
+        } catch (err) {
+          errEl.textContent = err.message || "Não foi possível salvar os preços.";
+          errEl.classList.remove("hidden");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Salvar Preços";
+        }
+      }
+
+      function resetPriceInputs() {
+        $("priceGroups").querySelectorAll("[data-price-id]").forEach((input) => {
+          input.value = fmtInput(BASE_PRICES[input.dataset.priceId]);
+          refreshPriceRow(input);
+        });
+        $("priceError").classList.add("hidden");
+        showToast("Preços originais carregados. Toque em Salvar Preços para confirmar.");
       }
 
       function renderCloudBadge() {
@@ -474,6 +700,7 @@
         state.ordersOpen = cfg.ordersOpen !== false;
         state.weekendNote = cfg.weekendNote || state.weekendNote;
         renderSelections();
+        renderPriceEditor();
         if (cfg.updatedAt) {
           const dt = new Date(cfg.updatedAt).toLocaleString("pt-BR");
           $("savedStamp").textContent = `Última atualização: ${dt}`;
@@ -551,6 +778,9 @@
           btn.textContent = "Salvar e Ativar Cardápio";
         }
       });
+
+      $("btnSavePrices").addEventListener("click", savePrices);
+      $("btnResetPrices").addEventListener("click", resetPriceInputs);
 
       $("changePinForm").addEventListener("submit", async (e) => {
         e.preventDefault();
